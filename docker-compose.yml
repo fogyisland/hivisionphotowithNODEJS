@@ -4,12 +4,15 @@ services:
       context: .
       dockerfile: Dockerfile
     image: hivision-idphoto-node
-    ports:
-      - '8080:8080'
     environment:
+      # 端口必须由部署系统注入：先在宿主机设置 PORT，例如 PORT=8080 docker compose up -d
+      - PORT=${PORT:?必须设置 PORT 环境变量}
+      - HOST=0.0.0.0
       - RUN_MODE=beast
       - LOG_LEVEL=info
       - DECODE_ICC=ignore
+    ports:
+      - '${PORT}:${PORT}'
     volumes:
       # 先在宿主机执行 npm run download-models，或把权重文件放到 ./models
       - ./models:/app/models

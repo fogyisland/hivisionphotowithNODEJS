@@ -102,8 +102,17 @@ export {
   isAppError,
 } from './errors.js';
 export type { AppErrorOptions, ErrorCode } from './errors.js';
-export { getConfig, loadConfig, resetConfigCache, resolveModelPath, ROOT_DIR } from './config.js';
-export type { AppConfig, RunMode } from './config.js';
+export {
+  ConfigError,
+  getConfig,
+  getServerConfig,
+  loadConfig,
+  loadServerConfig,
+  resetConfigCache,
+  resolveModelPath,
+  ROOT_DIR,
+} from './config.js';
+export type { AppConfig, DecodeIccMode, RunMode, ServerConfig } from './config.js';
 export { getLogLevel, logger, setLogLevel } from './logger.js';
 export type { LogLevel } from './logger.js';
 export { DEFAULT_ID_PHOTO_PARAMS, createEmptyFaceInfo, createIdPhotoParams } from './types.js';
