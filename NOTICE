@@ -1,0 +1,35 @@
+HivisionIDPhotos · Node.js 版
+==============================
+
+本项目是 Zeyi-Lin/HivisionIDPhotos（https://github.com/Zeyi-Lin/HivisionIDPhotos）的
+Node.js / TypeScript 移植版，算法流程、模型权重与接口设计均来源于原项目。
+
+原项目版权声明：
+
+    Copyright 2024 Zeyi Lin and the SwanLab Team
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+
+本项目在原项目基础上的改动：
+
+- 将 Python 实现（hivision/、inference.py、deploy_api.py）移植为 TypeScript，
+  推理后端由 Python 的 onnxruntime / OpenCV 改为 onnxruntime-node / OpenCV.js / sharp；
+- 人脸检测默认模型由 MTCNN 改为 RetinaFace；
+- 移除未接入主流程的磨皮、瘦脸与 Gradio 演示界面；
+- 新增参数校验、结构化错误响应与健康检查接口。
+
+随项目分发的第三方资源：
+
+- assets/beauty/lut_origin.png、assets/fonts/watermark-font.ttf（青鸟华光简琥珀）
+  均取自原项目仓库。
+- tests/fixtures/test0.jpg 取自原项目仓库的 demo/images/test0.jpg，仅用于测试。

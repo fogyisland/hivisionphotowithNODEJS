@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+tmp
+out
+models
+tests
+.git
+.env
+*.log
+.eslintcache

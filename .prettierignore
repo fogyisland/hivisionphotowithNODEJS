@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+tmp/
+out/
+models/
+package-lock.json
+.env.example

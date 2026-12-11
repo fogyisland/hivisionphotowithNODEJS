@@ -1,0 +1,16 @@
+services:
+  hivision-idphoto-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hivision-idphoto-node
+    ports:
+      - '8080:8080'
+    environment:
+      - RUN_MODE=beast
+      - LOG_LEVEL=info
+      - DECODE_ICC=ignore
+    volumes:
+      # 先在宿主机执行 npm run download-models，或把权重文件放到 ./models
+      - ./models:/app/models
+    restart: unless-stopped
