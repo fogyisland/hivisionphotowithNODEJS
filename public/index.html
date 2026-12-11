@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hivision 证件照</title>
+    <meta
+      name="description"
+      content="上传一张照片，制作符合尺寸与底色要求的证件照，并生成排版照。"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1 class="brand">Hivision <span>证件照</span></h1>
+      <p class="status" id="model-status" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="status-text">正在检查模型…</span>
+      </p>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="功能">
+      <button
+        type="button"
+        role="tab"
+        id="tab-idphoto"
+        aria-controls="panel-idphoto"
+        aria-selected="true"
+        data-tab="idphoto"
+      >
+        证件照制作
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-matting"
+        aria-controls="panel-tool"
+        aria-selected="false"
+        data-tab="matting"
+      >
+        人像抠图
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-crop"
+        aria-controls="panel-tool"
+        aria-selected="false"
+        data-tab="crop"
+      >
+        证件照裁剪
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-background"
+        aria-controls="panel-tool"
+        aria-selected="false"
+        data-tab="background"
+      >
+        透明图换底
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-layout"
+        aria-controls="panel-tool"
+        aria-selected="false"
+        data-tab="layout"
+      >
+        六寸排版
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-watermark"
+        aria-controls="panel-tool"
+        aria-selected="false"
+        data-tab="watermark"
+      >
+        水印
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-setkb"
+        aria-controls="panel-tool"
+        aria-selected="false"
+        data-tab="setkb"
+      >
+        设置 KB
+      </button>
+    </nav>
+
+    <main>
+      <!-- 证件照制作 -->
+      <section class="panel" id="panel-idphoto" role="tabpanel" aria-labelledby="tab-idphoto">
+        <div class="controls">
+          <div
+            class="dropzone"
+            id="idphoto-dropzone"
+            tabindex="0"
+            role="button"
+            aria-label="选择照片"
+          >
+            <input type="file" id="idphoto-file" accept="image/*" hidden />
+            <div class="dropzone-empty">
+              <p class="dropzone-title">把照片放到这里</p>
+              <p class="dropzone-hint">或点击选择文件 · JPG、PNG 均可 · 照片里只有一张人脸</p>
+            </div>
+            <div class="dropzone-preview" hidden>
+              <img id="idphoto-thumb" alt="已选择的照片" />
+              <p class="dropzone-name" id="idphoto-name"></p>
+              <button type="button" class="link-button" id="idphoto-reset">换一张</button>
+            </div>
+          </div>
+
+          <fieldset class="field">
+            <legend>尺寸</legend>
+            <select id="size-preset"></select>
+            <div class="inline-fields" id="custom-size" hidden>
+              <label
+                >高
+                <input type="number" id="size-height" min="1" max="10000" step="1" value="413" />
+                px</label
+              >
+              <label
+                >宽
+                <input type="number" id="size-width" min="1" max="10000" step="1" value="295" />
+                px</label
+              >
+            </div>
+            <p class="field-note" id="size-note"></p>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend>底色</legend>
+            <div class="swatches" id="color-swatches" role="radiogroup" aria-label="底色"></div>
+            <label class="custom-color">
+              自定义
+              <input type="color" id="color-custom" value="#628bce" />
+            </label>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend>渲染</legend>
+            <div class="segmented" id="render-modes" role="radiogroup" aria-label="渲染模式"></div>
+          </fieldset>
+
+          <details class="field advanced">
+            <summary>高级设置</summary>
+            <label class="check">
+              <input type="checkbox" id="opt-face-align" />
+              人脸旋转对齐
+            </label>
+            <label class="range">
+              <span>美白</span>
+              <input type="range" id="opt-whitening" min="0" max="30" step="1" value="0" />
+              <output for="opt-whitening">0</output>
+            </label>
+            <label class="range">
+              <span>亮度</span>
+              <input type="range" id="opt-brightness" min="-100" max="100" step="1" value="0" />
+              <output for="opt-brightness">0</output>
+            </label>
+            <label class="range">
+              <span>对比度</span>
+              <input type="range" id="opt-contrast" min="-100" max="100" step="1" value="0" />
+              <output for="opt-contrast">0</output>
+            </label>
+            <label class="range">
+              <span>锐化</span>
+              <input type="range" id="opt-sharpen" min="0" max="10" step="0.5" value="0" />
+              <output for="opt-sharpen">0</output>
+            </label>
+            <label class="range">
+              <span>饱和度</span>
+              <input type="range" id="opt-saturation" min="-100" max="100" step="1" value="0" />
+              <output for="opt-saturation">0</output>
+            </label>
+            <label class="select">
+              <span>抠图模型</span>
+              <select id="opt-matting"></select>
+            </label>
+            <label class="select">
+              <span>人脸检测</span>
+              <select id="opt-face"></select>
+            </label>
+            <div class="inline-fields">
+              <label
+                >头顶留白上限
+                <input type="number" id="opt-top-max" min="0" max="1" step="0.01" value="0.12"
+              /></label>
+              <label
+                >头顶留白下限
+                <input type="number" id="opt-top-min" min="0" max="1" step="0.01" value="0.1"
+              /></label>
+            </div>
+            <div class="inline-fields">
+              <label
+                >人脸占比
+                <input
+                  type="number"
+                  id="opt-head-measure"
+                  min="0.01"
+                  max="1"
+                  step="0.01"
+                  value="0.2"
+              /></label>
+              <label
+                >头部位置
+                <input
+                  type="number"
+                  id="opt-head-height"
+                  min="0.01"
+                  max="1"
+                  step="0.01"
+                  value="0.45"
+              /></label>
+            </div>
+            <div class="inline-fields">
+              <label
+                >DPI <input type="number" id="opt-dpi" min="1" max="2400" step="1" value="300"
+              /></label>
+              <label
+                >输出 KB
+                <input type="number" id="opt-kb" min="1" max="102400" step="1" placeholder="不限"
+              /></label>
+            </div>
+          </details>
+
+          <button type="button" class="primary" id="btn-generate" disabled>生成证件照</button>
+        </div>
+
+        <div class="stage">
+          <div class="lighttable" id="lighttable" data-state="empty">
+            <div class="empty-note">
+              <p class="empty-title">灯箱是空的</p>
+              <p>选好尺寸和底色，生成后可以在这里换底色、下载、生成排版照。</p>
+            </div>
+
+            <figure class="photo" id="figure-standard">
+              <canvas id="canvas-standard" aria-label="标准照预览"></canvas>
+              <img id="img-standard" alt="标准照预览" hidden />
+              <figcaption>标准照</figcaption>
+            </figure>
+
+            <figure class="photo photo-hd" id="figure-hd">
+              <canvas id="canvas-hd" aria-label="高清照预览"></canvas>
+              <img id="img-hd" alt="高清照预览" hidden />
+              <figcaption>高清照</figcaption>
+            </figure>
+
+            <p class="busy-note" id="busy-note" role="status" aria-live="polite" hidden></p>
+          </div>
+
+          <p class="spec" id="spec-readout"></p>
+
+          <div class="actions" id="result-actions" hidden>
+            <button type="button" class="secondary" id="btn-download-standard">下载标准照</button>
+            <button type="button" class="secondary" id="btn-download-hd">下载高清照</button>
+            <button type="button" class="secondary" id="btn-layout">生成排版照</button>
+          </div>
+
+          <details class="field watermark-form" id="watermark-form" hidden>
+            <summary>给标准照加水印</summary>
+            <div class="inline-fields">
+              <label
+                >文字 <input type="text" id="wm-text" value="仅供办理使用" maxlength="200"
+              /></label>
+              <label
+                >大小 <input type="number" id="wm-size" min="1" max="2000" step="1" value="20"
+              /></label>
+            </div>
+            <div class="inline-fields">
+              <label
+                >不透明度
+                <input type="number" id="wm-opacity" min="0" max="1" step="0.05" value="0.5"
+              /></label>
+              <label
+                >角度 <input type="number" id="wm-angle" min="-360" max="360" step="1" value="30"
+              /></label>
+            </div>
+            <div class="inline-fields">
+              <label>颜色 <input type="color" id="wm-color" value="#000000" /></label>
+              <label
+                >间距 <input type="number" id="wm-space" min="0" max="5000" step="1" value="25"
+              /></label>
+            </div>
+            <button type="button" class="secondary" id="btn-watermark">添加水印</button>
+          </details>
+
+          <div class="extras" id="extras" hidden>
+            <figure class="extra" id="extra-layout" hidden>
+              <img id="img-layout" alt="六寸排版照" />
+              <figcaption>
+                <span>六寸排版照</span>
+                <button type="button" class="link-button" id="btn-download-layout">下载</button>
+              </figcaption>
+            </figure>
+            <figure class="extra" id="extra-watermark" hidden>
+              <img id="img-watermark" alt="带水印的照片" />
+              <figcaption>
+                <span>带水印</span>
+                <button type="button" class="link-button" id="btn-download-watermark">下载</button>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- 通用工具：人像抠图 / 证件照裁剪 / 透明图换底 / 六寸排版 / 水印 / 设置 KB -->
+      <section class="panel" id="panel-tool" role="tabpanel" aria-labelledby="tab-matting" hidden>
+        <div class="controls">
+          <p class="tool-intro" id="tool-intro"></p>
+
+          <div class="dropzone" id="tool-dropzone" tabindex="0" role="button" aria-label="选择图片">
+            <input type="file" id="tool-file" accept="image/*" hidden />
+            <div class="dropzone-empty">
+              <p class="dropzone-title">把图片放到这里</p>
+              <p class="dropzone-hint">或点击选择文件</p>
+            </div>
+            <div class="dropzone-preview" hidden>
+              <img id="tool-thumb" alt="已选择的图片" />
+              <p class="dropzone-name" id="tool-name"></p>
+              <button type="button" class="link-button" id="tool-reset">换一张</button>
+            </div>
+          </div>
+
+          <form class="tool-form" id="tool-form"></form>
+
+          <button type="button" class="primary" id="btn-tool" disabled>开始处理</button>
+        </div>
+
+        <div class="stage">
+          <div class="lighttable lighttable-single" id="tool-table" data-state="empty">
+            <div class="empty-note">
+              <p class="empty-title">还没有结果</p>
+              <p id="tool-empty-hint">选择图片后点击「开始处理」。</p>
+            </div>
+            <div class="results" id="tool-results"></div>
+            <p class="busy-note" id="tool-busy" role="status" aria-live="polite" hidden></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="alert" aria-live="assertive" hidden></div>
+
+    <script type="module" src="/js/main.js"></script>
+  </body>
+</html>

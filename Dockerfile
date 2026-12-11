@@ -23,6 +23,7 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY package.json ./
 COPY assets ./assets
+COPY public ./public
 
 # 模型权重请通过卷挂载到 /app/models
 VOLUME ["/app/models"]

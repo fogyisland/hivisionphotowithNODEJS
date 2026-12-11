@@ -10,6 +10,7 @@ import { registerErrorHandler } from './error-handler.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerIdPhotoRoutes } from './routes/idphoto.js';
 import { registerImageRoutes } from './routes/image.js';
+import { registerUi } from './routes/ui.js';
 
 export interface BuildAppOptions {
   /** 是否记录访问日志，默认 true */
@@ -59,6 +60,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerHealthRoutes(app);
   registerIdPhotoRoutes(app);
   registerImageRoutes(app);
+  await registerUi(app);
 
   return app;
 }

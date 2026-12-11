@@ -124,6 +124,48 @@ describe('HTTP 接口', () => {
     expect(response.json<ApiResponse>().error?.code).toBe('NOT_FOUND');
   });
 
+  it('GET / 应返回 Web 界面首页', async () => {
+    const response = await app.inject({ method: 'GET', url: '/' });
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toContain('text/html');
+    expect(response.body).toContain('Hivision');
+    expect(response.body).toContain('/js/main.js');
+  });
+
+  it('前端静态资源应可访问且 MIME 类型正确', async () => {
+    const assets: Array<[string, string]> = [
+      ['/styles.css', 'text/css'],
+      ['/js/main.js', 'javascript'],
+      ['/js/api.js', 'javascript'],
+      ['/js/presets.js', 'javascript'],
+      ['/js/canvas.js', 'javascript'],
+    ];
+    for (const [url, contentType] of assets) {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.statusCode, url).toBe(200);
+      expect(response.headers['content-type'], url).toContain(contentType);
+    }
+  });
+
+  it('不存在的静态文件应返回 JSON 404，且不暴露点文件', async () => {
+    for (const url of ['/js/not-exists.js', '/.env', '/.gitignore']) {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.statusCode, url).toBe(404);
+      expect(response.json<ApiResponse>().error?.code).toBe('NOT_FOUND');
+    }
+  });
+
+  it('API 路径不应被静态资源拦截', async () => {
+    // POST 请求不会被静态资源插件处理，应落到业务路由或 404
+    const response = await app.inject({
+      method: 'POST',
+      url: '/health',
+      headers: { 'content-type': 'application/json' },
+      payload: {},
+    });
+    expect(response.statusCode).toBe(404);
+  });
+
   it('非 multipart 请求应返回 400', async () => {
     const response = await app.inject({
       method: 'POST',

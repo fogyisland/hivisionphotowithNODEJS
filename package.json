@@ -29,6 +29,7 @@
   },
   "files": [
     "dist",
+    "public",
     "assets",
     "README.md",
     "LICENSE",
@@ -46,13 +47,15 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
+    "check:ui": "node --check public/js/main.js && node --check public/js/api.js && node --check public/js/presets.js && node --check public/js/canvas.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify": "npm run lint && npm run typecheck && npm test"
+    "verify": "npm run lint && npm run typecheck && npm run check:ui && npm test"
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",
     "@fastify/multipart": "10.1.9",
+    "@fastify/static": "11.0.0",
     "@napi-rs/canvas": "1.2.1",
     "@techstark/opencv-js": "5.0.0-release.1",
     "commander": "15.1.0",

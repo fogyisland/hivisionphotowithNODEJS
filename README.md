@@ -6,6 +6,7 @@
 
 ## 特性
 
+- **内置 Web 界面**：浏览器里完成上传、选尺寸与底色、生成、换底预览、下载、排版、水印等全部操作，无需写代码。
 - **纯 Node.js 推理**：抠图与人脸检测基于 `onnxruntime-node`，图像处理基于 OpenCV.js（WASM）+ sharp，无需 Python 环境。
 - **接口与命令行完全对标上游**：`deploy_api.py` 的 7 个接口、`inference.py` 的 5 种推理模式，参数名与返回结构保持一致，可直接替换。
 - **与上游逐像素对齐**：核心链路（解码 → 抠图 → 人脸检测 → 裁剪 → 排版 → 换底）已与 Python 参考实现对拍验证，详见[与上游的一致性](#与上游的一致性)。
@@ -42,7 +43,7 @@ npm run download-models -- --list
 
 > 各模型的资源占用（与上游一致）：MODNet 约 400MB 内存、毫秒级；RetinaFace 秒级；`birefnet-v1-lite` 需要约 6GB 内存、单张 7 秒以上，建议在 16GB 内存以上的机器上使用。
 
-### 启动 API 服务
+### 启动服务
 
 ```bash
 # 开发模式（热重载）
@@ -52,7 +53,32 @@ npm run dev
 npm run build && npm start
 ```
 
-服务默认监听 `http://0.0.0.0:8080`，启动后可访问 `GET /health` 查看模型是否就绪。
+服务默认监听 `http://0.0.0.0:8080`：
+
+- 打开 <http://127.0.0.1:8080> 即进入 Web 界面；
+- `GET /health` 可查看模型是否就绪。
+
+### Web 界面
+
+界面由服务直接提供（`public/` 目录下的静态文件，无构建步骤、不依赖外部 CDN），包含七个页签：
+
+| 页签 | 作用 |
+| :--- | :--- |
+| 证件照制作 | 上传照片 → 选尺寸与底色 → 生成透明底的标准照与高清照 → 随时切换底色 / 渲染模式 → 下载、生成排版照、加水印 |
+| 人像抠图 | 单独调用 `/human_matting` |
+| 证件照裁剪 | 单独调用 `/idphoto_crop` |
+| 透明图换底 | 单独调用 `/add_background` |
+| 六寸排版 | 单独调用 `/generate_layout_photos` |
+| 水印 | 单独调用 `/watermark` |
+| 设置 KB | 单独调用 `/set_kb` |
+
+证件照制作页的交互要点：
+
+- **尺寸**：内置一寸、二寸、各类考试与签证等 17 种预设，也可以自定义像素尺寸；界面会按当前 DPI 换算出毫米尺寸。
+- **底色**：六种常用底色加自定义取色。纯色底在浏览器端直接合成，切换底色不需要请求服务端；上下渐变与中心渐变由服务端渲染。
+- **高级设置**：人脸对齐、美白、亮度、对比度、锐化、饱和度、抠图与人脸检测模型、头顶留白、人脸占比、DPI、输出 KB。
+- **下载**：在高级设置里填写「输出 KB」后，下载的文件大小会被精确控制到该值（JPEG）。
+- 支持拖拽上传与 `Ctrl + V` 粘贴剪贴板图片。
 
 ### 命令行推理
 
@@ -244,7 +270,7 @@ await writeFile('idphoto_blue.jpg', (await composeBackground(result.standard, { 
 | data URL 前缀 | 始终为 `data:image/png` | 按实际格式返回 `image/png` 或 `image/jpeg` |
 | 3 位 HEX 颜色 | `fff` → (15, 15, 15) | 保持一致（未做 CSS 式展开） |
 | 磨皮 / 瘦脸 | 已实现但未接入主流程 | 未移植 |
-| Gradio 演示界面 | `app.py` | 未移植（本项目提供 API + CLI） |
+| 演示界面 | Gradio（`app.py`） | 内置 Web 界面（`public/`，由 API 服务直接提供），覆盖全部 7 个接口 |
 
 ## 项目结构
 
@@ -260,8 +286,9 @@ src/
 ├── beauty/                # 美颜：美白 LUT、亮度 / 对比度 / 锐化 / 饱和度
 ├── core/                  # 核心流程：IDCreator、裁剪调整、排版计算、旋转矫正
 ├── services/              # 业务编排（API 与 CLI 共用）
-├── server/                # Fastify 服务：路由、参数校验、错误处理
+├── server/                # Fastify 服务：路由、参数校验、错误处理、静态资源
 └── cli/                   # 命令行入口
+public/                    # Web 界面（HTML / CSS / 原生 ES 模块，无构建步骤）
 scripts/download-models.ts # 模型权重下载
 tests/                     # 单元测试与集成测试
 ```
@@ -271,8 +298,9 @@ tests/                     # 单元测试与集成测试
 ```bash
 npm run lint        # ESLint
 npm run typecheck   # TypeScript 类型检查
+npm run check:ui    # 前端脚本语法检查
 npm test            # 单元测试 + 集成测试（未下载模型时自动跳过需要模型的用例）
-npm run verify      # 依次执行以上三项
+npm run verify      # 依次执行以上四项
 npm run build       # 编译到 dist/
 npm run format      # Prettier 格式化
 ```
