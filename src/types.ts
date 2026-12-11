@@ -21,6 +21,10 @@ export interface IdPhotoParams {
   headTopRange: readonly [max: number, min: number];
   /** 美白强度 0~30 */
   whiteningStrength: number;
+  /** 磨皮强度 0~10 */
+  grindStrength: number;
+  /** 瘦脸强度 0~10 */
+  thinFaceStrength: number;
   /** 亮度调整 */
   brightnessStrength: number;
   /** 对比度调整 */
@@ -43,6 +47,8 @@ export const DEFAULT_ID_PHOTO_PARAMS: IdPhotoParams = Object.freeze({
   headHeightRatio: 0.45,
   headTopRange: [0.12, 0.1] as const,
   whiteningStrength: 0,
+  grindStrength: 0,
+  thinFaceStrength: 0,
   brightnessStrength: 0,
   contrastStrength: 0,
   sharpenStrength: 0,
@@ -69,10 +75,15 @@ export interface FaceInfo {
   rectangle: FaceRectangle | null;
   /** 人脸偏转角（度），以双眼连线为基准；未检测时为 null */
   rollAngle: number | null;
+  /**
+   * 5 个关键点 `[左眼x, 左眼y, 右眼x, 右眼y, 鼻尖x, 鼻尖y, 左嘴角x, 左嘴角y, 右嘴角x, 右嘴角y]`；
+   * 检测模型不提供时为 null
+   */
+  landmarks: number[] | null;
 }
 
 export function createEmptyFaceInfo(): FaceInfo {
-  return { rectangle: null, rollAngle: null };
+  return { rectangle: null, rollAngle: null, landmarks: null };
 }
 
 /** 换装参数（为后续「智能换正装」预留） */

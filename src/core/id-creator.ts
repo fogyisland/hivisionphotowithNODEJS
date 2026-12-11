@@ -4,6 +4,7 @@
  * 对应上游 `hivision/creator/__init__.py` 的 `IDCreator`。
  */
 import { beautyFace } from '../beauty/handler.js';
+import { approximateThinFacePoints, thinFace } from '../beauty/thin-face.js';
 import { DEFAULT_FACE_DETECT_MODEL, detectFace } from '../face/index.js';
 import { initOpenCv } from '../image/opencv.js';
 import { cloneRgbaImage, type RgbaImage } from '../image/rgba.js';
@@ -134,6 +135,25 @@ export class IDCreator {
       await this.detectionHandler(ctx);
       await this.afterDetect?.(ctx);
       logger.debug('[3.1] 人脸对齐完成', { costMs: elapsedMs(alignStartedAt) });
+    }
+
+    // 3.2 瘦脸：依赖人脸检测得到的关键点，因此位于检测（与对齐）之后
+    if (ctx.params.thinFaceStrength > 0) {
+      const matting = requireImage(ctx.mattingImage, '抠图结果');
+      const { rectangle, landmarks } = ctx.face;
+      if (rectangle !== null && landmarks !== null) {
+        const thinStartedAt = performance.now();
+        ctx.mattingImage = thinFace(
+          matting,
+          approximateThinFacePoints(rectangle, landmarks),
+          ctx.params.thinFaceStrength,
+        );
+        logger.debug('[3.2] 瘦脸完成', { costMs: elapsedMs(thinStartedAt) });
+      } else {
+        logger.warn('当前人脸检测模型未提供关键点，已跳过瘦脸', {
+          strength: ctx.params.thinFaceStrength,
+        });
+      }
     }
 
     // 4. 裁剪与尺寸调整

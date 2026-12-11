@@ -23,6 +23,13 @@ export async function registerUi(app: FastifyInstance): Promise<void> {
     prefix: '/',
     index: ['index.html'],
     maxAge: '5m',
+    setHeaders(reply, filePath) {
+      // HTML 不做本地缓存（每次向服务端校验），避免界面更新后浏览器仍显示旧页面；
+      // 脚本与样式继续按 maxAge 缓存，校验时返回 304。
+      if (filePath.endsWith('.html')) {
+        reply.header('Cache-Control', 'no-cache');
+      }
+    },
   });
 
   logger.debug('Web 界面已启用', { root });

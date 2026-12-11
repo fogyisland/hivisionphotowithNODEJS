@@ -43,14 +43,14 @@ export const RENDER_MODES = [
 ];
 
 export const MATTING_MODELS = [
-  { value: 'modnet_photographic_portrait_matting', label: 'MODNet（默认）' },
-  { value: 'hivision_modnet', label: 'Hivision MODNet' },
+  { value: 'modnet_photographic_portrait_matting', label: 'MODNet 官方权重' },
+  { value: 'hivision_modnet', label: 'Hivision MODNet（纯色换底优化）' },
   { value: 'rmbg-1.4', label: 'RMBG-1.4' },
   { value: 'birefnet-v1-lite', label: 'BiRefNet-v1-lite（需 6GB 内存）' },
 ];
 
 export const FACE_MODELS = [
-  { value: 'retinaface-resnet50', label: 'RetinaFace（默认）' },
+  { value: 'retinaface-resnet50', label: 'RetinaFace' },
   { value: 'face_plusplus', label: 'Face++（联网）' },
 ];
 

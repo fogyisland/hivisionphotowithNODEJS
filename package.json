@@ -2,6 +2,11 @@
   "name": "hivision-idphoto-node",
   "version": "1.0.0",
   "description": "HivisionIDPhotos 的 Node.js / TypeScript 移植版：轻量级 AI 证件照制作（API 服务 + CLI）",
+  "author": "徐鹏 <10853913@qq.com>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fogyisland/hivisionphotowithNODEJS.git"
+  },
   "keywords": [
     "idphoto",
     "id-photo",

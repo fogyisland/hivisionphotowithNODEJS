@@ -130,6 +130,17 @@ describe('HTTP 接口', () => {
     expect(response.headers['content-type']).toContain('text/html');
     expect(response.body).toContain('Hivision');
     expect(response.body).toContain('/js/main.js');
+    // 帮助与关于页面
+    expect(response.body).toContain('data-tab="help"');
+    expect(response.body).toContain('data-tab="about"');
+    expect(response.body).toContain('10853913@qq.com');
+  });
+
+  it('GET /health 应包含版本号', async () => {
+    const response = await app.inject({ method: 'GET', url: '/health' });
+    const body = response.json<{ version?: unknown }>();
+    expect(typeof body.version).toBe('string');
+    expect(body.version).toMatch(/^\d+\.\d+\.\d+/);
   });
 
   it('前端静态资源应可访问且 MIME 类型正确', async () => {
@@ -347,6 +358,44 @@ describe('HTTP 接口', () => {
     );
     expect(statusCode).toBe(200);
     expect(body.status).toBe(true);
+  });
+
+  it.runIf(hasModels)('POST /idphoto 支持磨皮与瘦脸，结果与默认不同', async () => {
+    const file = {
+      fieldname: 'input_image',
+      filename: 'test0.jpg',
+      contentType: 'image/jpeg',
+      content: fixture,
+    };
+    const base = await post('/idphoto', { hd: 'false' }, file);
+    const beauty = await post(
+      '/idphoto',
+      { hd: 'false', grind_strength: '5', thin_strength: '5' },
+      file,
+    );
+
+    expect(base.statusCode).toBe(200);
+    expect(beauty.statusCode).toBe(200);
+    expect(beauty.body.status).toBe(true);
+    expect(beauty.body.image_base64_standard).toBeDefined();
+    expect(beauty.body.image_base64_standard).not.toBe(base.body.image_base64_standard);
+  });
+
+  it('磨皮与瘦脸参数越界应返回 400', async () => {
+    const { statusCode, body } = await post(
+      '/idphoto',
+      { grind_strength: '11', thin_strength: '-1' },
+      {
+        fieldname: 'input_image',
+        filename: 'test0.jpg',
+        contentType: 'image/jpeg',
+        content: fixture,
+      },
+    );
+    expect(statusCode).toBe(400);
+    expect(body.error?.code).toBe('VALIDATION_ERROR');
+    expect(JSON.stringify(body.error?.details)).toContain('grind_strength');
+    expect(JSON.stringify(body.error?.details)).toContain('thin_strength');
   });
 
   it.runIf(hasModels)('POST /idphoto 遇到不支持的抠图模型应返回 400', async () => {

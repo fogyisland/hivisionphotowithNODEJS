@@ -70,6 +70,8 @@ export function registerIdPhotoRoutes(app: FastifyInstance): void {
       mattingModel: options.human_matting_model,
       faceAlignment: options.face_alignment,
       whiteningStrength: options.whitening_strength,
+      grindStrength: options.grind_strength,
+      thinFaceStrength: options.thin_strength,
       brightnessStrength: options.brightness_strength,
       contrastStrength: options.contrast_strength,
       sharpenStrength: options.sharpen_strength,

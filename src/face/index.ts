@@ -101,6 +101,7 @@ export async function detectFace(ctx: Context, model: FaceDetectModel): Promise<
   const rightEyeX = detection.landmarks[2];
   const rightEyeY = detection.landmarks[3];
   ctx.face.rollAngle = (Math.atan2(rightEyeY - leftEyeY, rightEyeX - leftEyeX) * 180) / Math.PI;
+  ctx.face.landmarks = detection.landmarks;
 
   logger.debug('人脸检测完成', {
     model,

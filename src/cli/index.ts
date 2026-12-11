@@ -41,6 +41,8 @@ interface CliOptions {
   render: number;
   dpi: number;
   face_align: boolean;
+  grind_strength: number;
+  thin_strength: number;
   matting_model: string;
   face_detect_model: string;
 }
@@ -104,6 +106,8 @@ async function run(options: CliOptions): Promise<void> {
         mattingModel: options.matting_model,
         faceDetectModel: options.face_detect_model,
         faceAlignment: options.face_align,
+        grindStrength: options.grind_strength,
+        thinFaceStrength: options.thin_strength,
       });
       await writeFile(options.output_image_dir, await encodePng(result.standard, options.dpi));
       if (options.hd) {
@@ -195,6 +199,8 @@ async function main(): Promise<void> {
     )
     .option('--dpi <number>', '输出照片的 DPI 值', parseInteger, 300)
     .option('--face_align', '进行人脸旋转矫正', false)
+    .option('--grind_strength <number>', '磨皮强度（0 ~ 10）', parseInteger, 0)
+    .option('--thin_strength <number>', '瘦脸强度（0 ~ 10）', parseInteger, 0)
     .option(
       '--matting_model <name>',
       `抠图模型：${MATTING_MODELS.join(' | ')}`,

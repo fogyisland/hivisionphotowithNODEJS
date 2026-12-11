@@ -92,7 +92,9 @@ $env:PORT=8080; npm start
 
 - **尺寸**：内置一寸、二寸、各类考试与签证等 17 种预设，也可以自定义像素尺寸；界面会按当前 DPI 换算出毫米尺寸。
 - **底色**：六种常用底色加自定义取色。纯色底在浏览器端直接合成，切换底色不需要请求服务端；上下渐变与中心渐变由服务端渲染。
-- **高级设置**：人脸对齐、美白、亮度、对比度、锐化、饱和度、抠图与人脸检测模型、头顶留白、人脸占比、DPI、输出 KB。
+- **美颜**：磨皮、瘦脸、美白、亮度、对比度、锐化、饱和度（0 表示关闭）。
+- **高级设置**：人脸旋转对齐、抠图与人脸检测模型、头顶留白、人脸占比、DPI、输出 KB。
+- **模型可用性**：权重文件不存在的模型（如未下载的 RMBG-1.4）会在下拉框中置灰并标注「未下载」。
 - **下载**：在高级设置里填写「输出 KB」后，下载的文件大小会被精确控制到该值（JPEG）。
 - 支持拖拽上传与 `Ctrl + V` 粘贴剪贴板图片。
 
@@ -113,6 +115,9 @@ npm run dev:cli -- -t generate_layout_photos -i tmp/idphoto_blue.jpg -o tmp/layo
 
 # 5. 证件照裁剪（输入为已抠图的透明 PNG）
 npm run dev:cli -- -t idphoto_crop -i tmp/matting.png -o tmp/crop.png --height 413 --width 295
+
+# 6. 制作证件照并开启美颜（--grind_strength 磨皮、--thin_strength 瘦脸，0 ~ 10）
+npm run dev:cli -- -t idphoto -i tests/fixtures/test0.jpg -o tmp/idphoto.png --grind_strength 5 --thin_strength 5
 ```
 
 构建后可直接使用 `node dist/cli/index.js ...` 或 `npx hivision-idphoto ...`。
@@ -149,6 +154,8 @@ npm run dev:cli -- -t idphoto_crop -i tmp/matting.png -o tmp/crop.png --height 4
 | `dpi`                                   | int   | `300`                                  | 输出 DPI（1 ~ 2400）                                                                                |
 | `face_alignment`                        | bool  | `false`                                | 是否进行人脸旋转矫正                                                                                |
 | `whitening_strength`                    | int   | `0`                                    | 美白强度（0 ~ 30）                                                                                  |
+| `grind_strength`                        | int   | `0`                                    | 磨皮强度（0 ~ 10）                                                                                  |
+| `thin_strength`                         | int   | `0`                                    | 瘦脸强度（0 ~ 10）；需要人脸检测模型提供关键点（RetinaFace 支持）                                   |
 | `brightness_strength`                   | float | `0`                                    | 亮度（-100 ~ 100）                                                                                  |
 | `contrast_strength`                     | float | `0`                                    | 对比度（-100 ~ 100）                                                                                |
 | `sharpen_strength`                      | float | `0`                                    | 锐化（0 ~ 10）                                                                                      |
@@ -267,6 +274,7 @@ await writeFile(
 | 锐化                                  | 约 0.24% 的像素相差 1 级         |
 | 饱和度                                | 部分像素相差 1 ~ 3 级            |
 | 人脸旋转对齐                          | 15 个像素相差 1 级               |
+| 磨皮                                  | 44 万像素中 1 个像素相差 2 级    |
 
 存在差异的四个环节都来自 OpenCV.js（WASM）与原生 OpenCV 的实现差别，而不是移植逻辑：
 
@@ -281,19 +289,20 @@ await writeFile(
 
 ## 与上游的差异
 
-| 项目                           | 上游 Python 版             | Node.js 版                                                                                |
-| :----------------------------- | :------------------------- | :---------------------------------------------------------------------------------------- |
-| 监听端口                       | 固定 8080（uvicorn）       | 由 `PORT` 环境变量注入，没有默认值                                                        |
-| 人脸检测默认模型               | MTCNN（`mtcnn-runtime`）   | RetinaFace（Node 生态没有 MTCNN 的等价实现）；传入 `mtcnn` 会自动回退并打印告警           |
-| `mnn_hivision_modnet` 抠图模型 | 支持                       | 不支持（依赖 MNN 引擎），传入会返回 400                                                   |
-| 图像编解码                     | OpenCV（`imdecode` / PIL） | sharp（libvips）。PNG 的 DPI 写入 pHYs，JPEG 写入 EXIF 分辨率；JPEG 体积会与 PIL 略有不同 |
-| ICC 色彩配置                   | 忽略                       | 默认同样忽略；可通过 `DECODE_ICC=convert` 启用转换                                        |
-| 参数校验                       | 基本不校验                 | 使用 zod 做类型与边界校验，非法参数返回 400 与字段明细                                    |
-| 未知模型名                     | 回退到默认模型             | 返回 400，避免误用                                                                        |
-| data URL 前缀                  | 始终为 `data:image/png`    | 按实际格式返回 `image/png` 或 `image/jpeg`                                                |
-| 3 位 HEX 颜色                  | `fff` → (15, 15, 15)       | 保持一致（未做 CSS 式展开）                                                               |
-| 磨皮 / 瘦脸                    | 已实现但未接入主流程       | 未移植                                                                                    |
-| 演示界面                       | Gradio（`app.py`）         | 内置 Web 界面（`public/`，由 API 服务直接提供），覆盖全部 7 个接口                        |
+| 项目                           | 上游 Python 版             | Node.js 版                                                                                 |
+| :----------------------------- | :------------------------- | :----------------------------------------------------------------------------------------- |
+| 监听端口                       | 固定 8080（uvicorn）       | 由 `PORT` 环境变量注入，没有默认值                                                         |
+| 人脸检测默认模型               | MTCNN（`mtcnn-runtime`）   | RetinaFace（Node 生态没有 MTCNN 的等价实现）；传入 `mtcnn` 会自动回退并打印告警            |
+| `mnn_hivision_modnet` 抠图模型 | 支持                       | 不支持（依赖 MNN 引擎），传入会返回 400                                                    |
+| 图像编解码                     | OpenCV（`imdecode` / PIL） | sharp（libvips）。PNG 的 DPI 写入 pHYs，JPEG 写入 EXIF 分辨率；JPEG 体积会与 PIL 略有不同  |
+| ICC 色彩配置                   | 忽略                       | 默认同样忽略；可通过 `DECODE_ICC=convert` 启用转换                                         |
+| 参数校验                       | 基本不校验                 | 使用 zod 做类型与边界校验，非法参数返回 400 与字段明细                                     |
+| 未知模型名                     | 回退到默认模型             | 返回 400，避免误用                                                                         |
+| data URL 前缀                  | 始终为 `data:image/png`    | 按实际格式返回 `image/png` 或 `image/jpeg`                                                 |
+| 3 位 HEX 颜色                  | `fff` → (15, 15, 15)       | 保持一致（未做 CSS 式展开）                                                                |
+| 磨皮                           | 已实现但未接入主流程       | 已移植并接入（`grind_strength`），算法与上游逐算子对应                                     |
+| 瘦脸                           | 需要 68 点关键点，未接入   | 已移植并接入（`thin_strength`）；算法与上游一致，关键点改用 RetinaFace 的 5 点加人脸框近似 |
+| 演示界面                       | Gradio（`app.py`）         | 内置 Web 界面（`public/`，由 API 服务直接提供），覆盖全部 7 个接口                         |
 
 ## 项目结构
 
@@ -306,7 +315,7 @@ src/
 ├── image/                 # 图像层：RGBA 表示、OpenCV 封装、编解码、换底、水印、KB 控制
 ├── matting/               # 抠图：MODNet / RMBG / BiRefNet、孔洞修补、ONNX 会话管理
 ├── face/                  # 人脸检测：RetinaFace（先验框 / 解码 / NMS）、Face++
-├── beauty/                # 美颜：美白 LUT、亮度 / 对比度 / 锐化 / 饱和度
+├── beauty/                # 美颜：磨皮、瘦脸、美白 LUT、亮度 / 对比度 / 锐化 / 饱和度
 ├── core/                  # 核心流程：IDCreator、裁剪调整、排版计算、旋转矫正
 ├── services/              # 业务编排（API 与 CLI 共用）
 ├── server/                # Fastify 服务：路由、参数校验、错误处理、静态资源
@@ -340,6 +349,12 @@ PORT=8080 docker compose up -d --build
 ```
 
 镜像基于 `node:22-bookworm-slim`，模型目录通过卷挂载到 `/app/models`。
+
+## 作者与仓库
+
+- 作者：徐鹏 <10853913@qq.com>
+- 仓库：<https://github.com/fogyisland/hivisionphotowithNODEJS>
+- 许可证：Apache-2.0（沿用上游项目 [Zeyi-Lin/HivisionIDPhotos](https://github.com/Zeyi-Lin/HivisionIDPhotos)）
 
 ## 致谢
 

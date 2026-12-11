@@ -25,8 +25,12 @@ Node.js / TypeScript 移植版，算法流程、模型权重与接口设计均�
 - 将 Python 实现（hivision/、inference.py、deploy_api.py）移植为 TypeScript，
   推理后端由 Python 的 onnxruntime / OpenCV 改为 onnxruntime-node / OpenCV.js / sharp；
 - 人脸检测默认模型由 MTCNN 改为 RetinaFace；
-- 移除未接入主流程的磨皮、瘦脸与 Gradio 演示界面；
+- 新增内置 Web 界面、磨皮与瘦脸（瘦脸关键点由 68 点改为 5 点近似）；
+- 端口改为由部署系统通过 PORT 环境变量注入，新增存活 / 就绪探针；
 - 新增参数校验、结构化错误响应与健康检查接口。
+
+Node.js 移植版作者：徐鹏 <10853913@qq.com>
+仓库地址：https://github.com/fogyisland/hivisionphotowithNODEJS
 
 随项目分发的第三方资源：
 

@@ -26,6 +26,8 @@ const state = {
   color: COLOR_PRESETS[0].hex,
   render: 0,
   modelsReady: false,
+  /** 权重文件不存在的模型名（来自 /health） */
+  unavailableModels: new Set(),
   busy: false,
   layout: null,
   watermark: null,
@@ -87,6 +89,27 @@ function fillSelect(selector, options) {
   const select = $(selector);
   for (const option of options) {
     select.append(new Option(option.label, option.value));
+  }
+}
+
+/** 给下拉框当前的默认选项加上「（默认）」标记 */
+function markDefault(select) {
+  const option = select.selectedOptions[0];
+  if (option && !option.textContent.endsWith('（默认）')) {
+    option.textContent += '（默认）';
+  }
+}
+
+/** 把权重文件不存在的模型在下拉框中置灰并标注，避免选了才发现用不了 */
+function markUnavailableModels(select) {
+  for (const option of select.options) {
+    if (!state.unavailableModels.has(option.value)) {
+      continue;
+    }
+    option.disabled = true;
+    if (!option.textContent.endsWith('（未下载）')) {
+      option.textContent += '（未下载）';
+    }
   }
 }
 
@@ -254,6 +277,8 @@ function initIdPhoto() {
 
   fillSelect('#opt-matting', MATTING_MODELS);
   fillSelect('#opt-face', FACE_MODELS);
+  markDefault($('#opt-matting'));
+  markDefault($('#opt-face'));
 
   for (const input of $$('.range input[type="range"]')) {
     input.addEventListener('input', () => {
@@ -298,6 +323,8 @@ async function generate() {
         hd: true,
         dpi: dpi(),
         face_alignment: $('#opt-face-align').checked,
+        grind_strength: $('#opt-grind').value,
+        thin_strength: $('#opt-thin').value,
         whitening_strength: $('#opt-whitening').value,
         brightness_strength: $('#opt-brightness').value,
         contrast_strength: $('#opt-contrast').value,
@@ -487,6 +514,8 @@ function renderToolForm(tool) {
         control.append(new Option(option.label, option.value));
       }
       control.value = field.value;
+      markDefault(control);
+      markUnavailableModels(control);
     } else if (field.type === 'checkbox') {
       control = document.createElement('input');
       control.type = 'checkbox';
@@ -591,18 +620,24 @@ async function runTool() {
 
 // ---------- 导航与状态 ----------
 
+const PANEL_IDS = ['panel-idphoto', 'panel-tool', 'panel-help', 'panel-about'];
+
 function selectTab(tab) {
   state.tab = tab;
   for (const button of $$('.tabs button')) {
     button.setAttribute('aria-selected', String(button.dataset.tab === tab));
   }
-  const isIdPhoto = tab === 'idphoto';
-  $('#panel-idphoto').hidden = !isIdPhoto;
-  $('#panel-tool').hidden = isIdPhoto;
-  if (isIdPhoto) {
+
+  // 证件照制作、六个工具、帮助、关于各占一个面板
+  const tool = TOOLS[tab];
+  const activePanel = tab === 'idphoto' ? 'panel-idphoto' : tool ? 'panel-tool' : `panel-${tab}`;
+  for (const id of PANEL_IDS) {
+    $(`#${id}`).hidden = id !== activePanel;
+  }
+  if (!tool) {
     return;
   }
-  const tool = TOOLS[tab];
+
   $('#panel-tool').setAttribute('aria-labelledby', `tab-${tab}`);
   $('#tool-intro').textContent = tool.intro;
   $('#tool-empty-hint').textContent = tool.hint;
@@ -623,6 +658,21 @@ async function checkHealth() {
       throw new Error(`HTTP ${response.status}`);
     }
     const data = await response.json();
+    const matting = Object.entries(data.models?.matting ?? {});
+    const face = Object.entries(data.models?.face ?? {});
+    state.unavailableModels = new Set(
+      [...matting, ...face].filter(([, available]) => !available).map(([name]) => name),
+    );
+    markUnavailableModels($('#opt-matting'));
+    markUnavailableModels($('#opt-face'));
+    if (TOOLS[state.tab]) {
+      // 健康检查晚于页签切换完成时，重新渲染工具表单以应用可用性标记
+      renderToolForm(TOOLS[state.tab]);
+    }
+    if (typeof data.version === 'string') {
+      $('#about-version').textContent = data.version;
+    }
+
     const missing = ['modnet_photographic_portrait_matting', 'hivision_modnet'].filter(
       (model) => !data.models?.matting?.[model],
     );
@@ -690,7 +740,7 @@ function init() {
       idphotoZone.show(file);
       state.file = file;
       updateGenerateButton();
-    } else {
+    } else if (TOOLS[state.tab]) {
       toolZone.show(file);
       state.toolFile = file;
       setToolBusy(false);

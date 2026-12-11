@@ -102,6 +102,8 @@ export const idphotoSchema = z.object({
   dpi: dpiField,
   face_alignment: boolFromForm.default(false),
   whitening_strength: intField('whitening_strength', 0, 30).default(0),
+  grind_strength: intField('grind_strength', 0, 10).default(0),
+  thin_strength: intField('thin_strength', 0, 10).default(0),
   brightness_strength: floatField('brightness_strength', -100, 100).default(0),
   contrast_strength: floatField('contrast_strength', -100, 100).default(0),
   sharpen_strength: floatField('sharpen_strength', 0, 10).default(0),

@@ -68,6 +68,11 @@ export {
 export type { RgbaImage } from './image/rgba.js';
 export { addWatermark } from './image/watermark.js';
 
+export { grindSkin } from './beauty/grind-skin.js';
+export type { GrindSkinOptions } from './beauty/grind-skin.js';
+export { approximateThinFacePoints, localTranslationWarp, thinFace } from './beauty/thin-face.js';
+export type { Point, ThinFacePoints } from './beauty/thin-face.js';
+
 export {
   DEFAULT_FACE_DETECT_MODEL,
   FACE_DETECT_MODEL_ALIASES,
